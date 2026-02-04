@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RGI Ranking Table | BCA 4th Year</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0b0f1a;
+            --card: #161c2d;
+            --accent: #6366f1;
+            --text: #ffffff;
+            --text-dim: #94a3b8;
+            --gold: #fbbf24;
+            --silver: #e2e8f0;
+            --bronze: #cd7f32;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 20px;
+        }
+
+        .dashboard-container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        /* Institutional Header */
+        .main-header {
+            text-align: center;
+            padding: 40px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            margin-bottom: 30px;
+        }
+
+        .main-header h1 {
+            font-size: 2.2rem;
+            margin: 0;
+            background: linear-gradient(to right, #818cf8, #c084fc);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-weight: 800;
+        }
+
+        .main-header p {
+            color: var(--text-dim);
+            margin-top: 10px;
+            letter-spacing: 2px;
+            font-size: 0.9rem;
+        }
+
+        /* Search & Stats Bar */
+        .action-bar {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .search-wrapper {
+            flex-grow: 1;
+            background: var(--card);
+            padding: 12px 20px;
+            border-radius: 12px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        #search-input {
+            background: transparent;
+            border: none;
+            color: white;
+            width: 100%;
+            outline: none;
+            font-size: 1rem;
+        }
+
+        /* Top 3 Podium Styling */
+        .podium-section {
+            display: grid;
+            grid-template-columns: 1fr 1.2fr 1fr;
+            gap: 15px;
+            align-items: end;
+            margin-bottom: 40px;
+        }
+
+        .podium-card {
+            background: var(--card);
+            padding: 20px;
+            border-radius: 16px;
+            text-align: center;
+            border: 1px solid rgba(255,255,255,0.05);
+            transition: transform 0.3s ease;
+        }
+
+        .podium-card:hover { transform: translateY(-5px); }
+
+        .podium-card.first { border-color: var(--gold); background: linear-gradient(to bottom, #1e293b, #161c2d); }
+        .podium-card.first .medal { color: var(--gold); font-size: 2.5rem; }
+
+        .medal { font-size: 1.5rem; margin-bottom: 10px; display: block; }
+        .podium-name { font-weight: 700; display: block; margin-bottom: 5px; }
+        .podium-score { color: var(--accent); font-weight: 800; font-size: 1.2rem; }
+
+        /* Standard List Table */
+        .list-container {
+            background: var(--card);
+            border-radius: 16px;
+            overflow: hidden;
+        }
+
+        .student-row {
+            display: grid;
+            grid-template-columns: 60px 1fr 120px;
+            padding: 18px 25px;
+            align-items: center;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .student-row:hover { background: rgba(255,255,255,0.02); }
+
+        .rank { font-weight: 800; color: var(--text-dim); }
+        .name { font-weight: 600; }
+        .score { text-align: right; font-weight: 700; color: var(--accent); }
+
+        @media (max-width: 600px) {
+            .podium-section { grid-template-columns: 1fr; }
+            .podium-card.first { order: -1; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="dashboard-container">
+    <header class="main-header">
+        <p>Rathinam Group of Institutions Main Campus</p>
+        <h1>Ranking Table: BCA 4th Sem</h1>
+    </header>
+
+    <div class="action-bar">
+        <div class="search-wrapper">
+            <input type="text" id="search-input" placeholder="Search student name...">
+        </div>
+    </div>
+
+    <div id="podium" class="podium-section">
+        </div>
+
+    <div class="list-container" id="list-body">
+        </div>
+</div>
+
+<script>
+    const API_URL = 'https://leaderboard-97cf.onrender.com/api/ranking';
+    let students = [];
+
+    async function fetchData() {
+        try {
+            const res = await fetch(API_URL);
+            students = await res.json();
+            students.sort((a, b) => a.rank - b.rank);
+            renderDashboard(students);
+        } catch (e) {
+            console.error("API connection failed");
+        }
+    }
+
+    function renderDashboard(data) {
+        const podiumEl = document.getElementById('podium');
+        const listEl = document.getElementById('list-body');
+
+        // Render Top 3 Podium
+        const top3 = data.slice(0, 3);
+        // Arrange podium as 2nd, 1st, 3rd visually
+        const visualOrder = [top3[1], top3[0], top3[2]];
+
+        podiumEl.innerHTML = visualOrder.map((s, i) => {
+            if (!s) return '';
+            const isFirst = s.rank === 1;
+            return `
+                <div class="podium-card ${isFirst ? 'first' : ''}">
+                    <span class="medal">${isFirst ? '👑' : (s.rank === 2 ? '🥈' : '🥉')}</span>
+                    <span class="podium-name">${s.name}</span>
+                    <span class="podium-score">${s.score.toLocaleString()}</span>
+                </div>
+            `;
+        }).join('');
+
+        // Render rest of the list
+        const others = data.slice(3);
+        listEl.innerHTML = others.map(s => `
+            <div class="student-row">
+                <div class="rank">#${s.rank}</div>
+                <div class="name">${s.name}</div>
+                <div class="score">${s.score.toLocaleString()}</div>
+            </div>
+        `).join('');
+    }
+
+    document.getElementById('search-input').addEventListener('input', (e) => {
+        const term = e.target.value.toLowerCase();
+        const filtered = students.filter(s => s.name.toLowerCase().includes(term));
+        renderDashboard(filtered);
+    });
+
+    setInterval(fetchData, 10000);
+    fetchData();
+</script>
+
+</body>
+</html>
