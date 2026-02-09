@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>RGI Ranking Table | BCA 4th Year</title>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+
     <style>
         :root {
             --bg: #0b0f1a;
@@ -13,8 +14,6 @@
             --text: #ffffff;
             --text-dim: #94a3b8;
             --gold: #fbbf24;
-            --silver: #e2e8f0;
-            --bronze: #cd7f32;
         }
 
         body {
@@ -30,7 +29,6 @@
             margin: 0 auto;
         }
 
-        /* Institutional Header */
         .main-header {
             text-align: center;
             padding: 40px 0;
@@ -54,7 +52,6 @@
             font-size: 0.9rem;
         }
 
-        /* Search & Stats Bar */
         .action-bar {
             display: flex;
             gap: 15px;
@@ -78,7 +75,15 @@
             font-size: 1rem;
         }
 
-        /* Top 3 Podium Styling */
+        /* Countdown message */
+        #loading-message {
+            display: none;
+            text-align: center;
+            margin: 20px 0;
+            font-size: 1.2rem;
+            color: var(--text-dim);
+        }
+
         .podium-section {
             display: grid;
             grid-template-columns: 1fr 1.2fr 1fr;
@@ -93,19 +98,16 @@
             border-radius: 16px;
             text-align: center;
             border: 1px solid rgba(255,255,255,0.05);
-            transition: transform 0.3s ease;
         }
 
-        .podium-card:hover { transform: translateY(-5px); }
-
-        .podium-card.first { border-color: var(--gold); background: linear-gradient(to bottom, #1e293b, #161c2d); }
-        .podium-card.first .medal { color: var(--gold); font-size: 2.5rem; }
+        .podium-card.first {
+            border-color: var(--gold);
+        }
 
         .medal { font-size: 1.5rem; margin-bottom: 10px; display: block; }
         .podium-name { font-weight: 700; display: block; margin-bottom: 5px; }
         .podium-score { color: var(--accent); font-weight: 800; font-size: 1.2rem; }
 
-        /* Standard List Table */
         .list-container {
             background: var(--card);
             border-radius: 16px;
@@ -120,21 +122,19 @@
             border-bottom: 1px solid rgba(255,255,255,0.05);
         }
 
-        .student-row:hover { background: rgba(255,255,255,0.02); }
-
         .rank { font-weight: 800; color: var(--text-dim); }
         .name { font-weight: 600; }
         .score { text-align: right; font-weight: 700; color: var(--accent); }
 
         @media (max-width: 600px) {
             .podium-section { grid-template-columns: 1fr; }
-            .podium-card.first { order: -1; }
         }
     </style>
 </head>
 <body>
 
 <div class="dashboard-container">
+
     <header class="main-header">
         <p>Rathinam Group of Institutions Main Campus</p>
         <h1>Ranking Table: BCA 4th Sem</h1>
@@ -146,25 +146,69 @@
         </div>
     </div>
 
-    <div id="podium" class="podium-section">
-        </div>
+    <!-- Countdown Message -->
+    <div id="loading-message">
+        Website is starting in <span id="timer">50</span> seconds...
+    </div>
 
-    <div class="list-container" id="list-body">
-        </div>
+    <div id="podium" class="podium-section"></div>
+    <div class="list-container" id="list-body"></div>
+
 </div>
 
 <script>
     const API_URL = 'https://leaderboard-97cf.onrender.com/api/ranking';
     let students = [];
+    let countdownInterval = null;
+
+    function startCountdown() {
+        const msg = document.getElementById('loading-message');
+        const timerEl = document.getElementById('timer');
+        let timeLeft = 50;
+
+        msg.style.display = 'block';
+        timerEl.textContent = timeLeft;
+
+        if (countdownInterval) clearInterval(countdownInterval);
+
+        countdownInterval = setInterval(() => {
+            timeLeft--;
+            timerEl.textContent = timeLeft;
+
+            if (timeLeft <= 0) {
+                clearInterval(countdownInterval);
+                fetchData();
+            }
+        }, 1000);
+    }
+
+    function hideCountdown() {
+        const msg = document.getElementById('loading-message');
+        msg.style.display = 'none';
+        if (countdownInterval) clearInterval(countdownInterval);
+    }
 
     async function fetchData() {
         try {
             const res = await fetch(API_URL);
             students = await res.json();
+
+            // If API returns empty
+            if (!students || students.length === 0) {
+                document.getElementById('podium').innerHTML = '';
+                document.getElementById('list-body').innerHTML = '';
+                startCountdown();
+                return;
+            }
+
+            hideCountdown();
+
             students.sort((a, b) => a.rank - b.rank);
             renderDashboard(students);
+
         } catch (e) {
-            console.error("API connection failed");
+            console.error("API failed or server sleeping");
+            startCountdown();
         }
     }
 
@@ -172,12 +216,10 @@
         const podiumEl = document.getElementById('podium');
         const listEl = document.getElementById('list-body');
 
-        // Render Top 3 Podium
         const top3 = data.slice(0, 3);
-        // Arrange podium as 2nd, 1st, 3rd visually
         const visualOrder = [top3[1], top3[0], top3[2]];
 
-        podiumEl.innerHTML = visualOrder.map((s, i) => {
+        podiumEl.innerHTML = visualOrder.map((s) => {
             if (!s) return '';
             const isFirst = s.rank === 1;
             return `
@@ -189,7 +231,6 @@
             `;
         }).join('');
 
-        // Render rest of the list
         const others = data.slice(3);
         listEl.innerHTML = others.map(s => `
             <div class="student-row">
@@ -206,6 +247,7 @@
         renderDashboard(filtered);
     });
 
+    // Auto refresh every 10 seconds
     setInterval(fetchData, 10000);
     fetchData();
 </script>
